@@ -100,9 +100,15 @@ cd ..\frontend
 npm test              # Vitest component and client tests
 npm run typecheck     # TypeScript check
 npm run build         # production build
+
+# Browser end-to-end tests (Playwright). Needs the app running, e.g. `docker compose up -d --build`.
+npx playwright install chromium     # once, downloads the test browser
+npm run e2e                          # against http://localhost:3000
+$env:E2E_BASE_URL = 'http://localhost:5173'; npm run e2e   # or against the dev server
 ```
 
-Integration tests are skipped, not failed, if Docker is not running.
+Integration tests are skipped, not failed, if Docker is not running. The end-to-end run also saves a
+screenshot of every page in light and dark mode to `frontend/e2e-screenshots/` for a quick visual review.
 
 ## Optional integrations
 

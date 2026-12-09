@@ -3,9 +3,32 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ChartFrame, DataTable, SegmentedBar } from './charts';
 import { KeyValueEditor } from './KeyValueEditor';
+import { Input, Select } from './ui';
 import { AiAnswer } from '../pages/AiAssistantPage';
 import { useState } from 'react';
 import type { KeyValue } from '../lib/types';
+
+describe('form fields', () => {
+  it('default to full width and standard height', () => {
+    render(<Input aria-label="a" />);
+    expect(screen.getByLabelText('a')).toHaveClass('w-full', 'h-9');
+  });
+
+  it('let a caller-provided width or height replace the default instead of competing with it', () => {
+    render(
+      <>
+        <Select aria-label="s" className="w-48" />
+        <Input aria-label="i" className="h-8 min-w-[180px]" />
+      </>,
+    );
+    const select = screen.getByLabelText('s');
+    expect(select).toHaveClass('w-48', 'h-9');
+    expect(select).not.toHaveClass('w-full');
+    const input = screen.getByLabelText('i');
+    expect(input).toHaveClass('h-8', 'w-full');
+    expect(input).not.toHaveClass('h-9');
+  });
+});
 
 describe('AiAnswer', () => {
   it('labels fallback answers so they are never mistaken for AI output', () => {

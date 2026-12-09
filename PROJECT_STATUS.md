@@ -24,8 +24,19 @@ _Last updated: 2026-12-09_
 |-------|---------|--------|
 | Backend unit | `backend\mvnw.cmd test` | **78 passed**, 0 failed, 0 skipped |
 | Backend integration (Testcontainers, PostgreSQL 17) | `backend\mvnw.cmd verify` | **20 passed**, 0 failed, 0 skipped |
-| Frontend | `npm test` | **17 passed** (3 files) |
+| Frontend | `npm test` | **19 passed** (3 files) |
 | Frontend type-check + build | `npm run build` | OK (one warning: single 698 KB JS chunk, 210 KB gzipped) |
+| Browser end-to-end (Playwright, Chromium, Docker stack) | `npm run e2e` | **11 passed**, three consecutive runs |
+
+### Bugs found by the browser tests and screenshot review (all fixed)
+
+| Bug | Cause | Fix |
+|-----|-------|-----|
+| AI Assistant page crashed ("l is not a function") after sending a message | An effect returned the result of `scrollIntoView`, which current Chrome returns as a Promise; React then tried to call it as a cleanup | Effect body no longer returns a value |
+| After signing in, users always landed on the Dashboard instead of the page they asked for | Two competing redirects after login; the route guard's `/` won | One redirect, in the route guard, honouring the requested page |
+| Filter dropdowns stretched to full width and stacked vertically | Inputs always had `w-full`, which beat a caller's `w-48` in Tailwind's stylesheet order | Default width/height apply only when the caller sets none (unit-tested) |
+| Kanban board needed sideways scrolling on a 1440 px screen; a filter label was cut off | Columns at least 240 px wide; method filter too narrow | 200 px minimum columns; wider filter |
+| Toast stack blocked clicks in the gaps around notifications | Container caught mouse events | Only the toasts themselves catch the mouse |
 
 ### Docker stack end-to-end (through nginx on http://localhost:3000)
 
@@ -41,9 +52,8 @@ _Last updated: 2026-12-09_
 
 ## Not verified
 
-- **Visual check in a real browser.** The UI was built, type-checked, unit-tested and its API calls were
-  exercised, but no screenshots or click-through were done in this session. Open http://localhost:3000
-  (Docker) or http://localhost:5173 (dev) to try it.
+- **Browsers other than Chromium, and small screens.** The end-to-end tests and the screenshot review
+  (all 10 pages, light and dark) used desktop Chromium at 1440×900 only.
 - **GitHub OAuth login flow.** Needs a GitHub OAuth App (`GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`).
   Without it the API correctly returns `409 NOT_CONFIGURED`; demo mode and personal-access-token connect work.
 - **Real AI responses.** Needs an Anthropic or OpenAI-compatible API key. Without it the assistant returns
@@ -64,8 +74,8 @@ See [docs/SECURITY.md](docs/SECURITY.md#known-limitations) for impact and fixes.
 
 ## Possible next steps
 
-1. Route-level code splitting (`React.lazy`) to shrink the initial bundle.
-2. Browser end-to-end tests (Playwright) for login, Kanban drag-and-drop and API execution.
-3. Outbound webhooks (reuse signing and retry logic).
-4. Redis-backed rate limiting for multi-instance deployments.
-5. CI pipeline running `mvnw verify` and `npm run build` on every push.
+1. CI pipeline running `mvnw verify`, `npm run build` and the Playwright suite on every push.
+2. Route-level code splitting (`React.lazy`) to shrink the initial bundle.
+3. Extend the browser tests: webhooks page, GitHub demo mode, environments with secret variables, mobile viewport.
+4. Outbound webhooks (reuse signing and retry logic).
+5. Redis-backed rate limiting for multi-instance deployments.

@@ -159,7 +159,7 @@ export function TasksPage() {
       ) : tasks.error ? (
         <ErrorState error={tasks.error} onRetry={() => tasks.refetch()} />
       ) : (
-        <div className={cx('grid gap-3 overflow-x-auto pb-4 transition-opacity', tasks.isFetching && 'opacity-80')} style={{ gridTemplateColumns: 'repeat(5, minmax(240px, 1fr))' }}>
+        <div className={cx('grid gap-3 overflow-x-auto pb-4 transition-opacity', tasks.isFetching && 'opacity-80')} style={{ gridTemplateColumns: 'repeat(5, minmax(200px, 1fr))' }}>
           {TASK_STATUSES.map(({ value: status, label }) => {
             const list = columns.get(status)!;
             return (

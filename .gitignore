@@ -13,6 +13,9 @@ hs_err_pid*
 node_modules/
 frontend/dist/
 frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
+frontend/e2e-screenshots/
 *.tsbuildinfo
 
 # --- IDE / OS ---

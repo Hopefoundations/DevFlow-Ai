@@ -64,7 +64,11 @@ export function AiAssistantPage() {
     onError: (e) => setTurns((t) => [...t, { role: 'assistant', content: `**Error:** ${errorMessage(e)}` }]),
   });
 
-  useEffect(() => endRef.current?.scrollIntoView?.({ behavior: 'smooth' }), [turns, chat.isPending]);
+  // Block body on purpose: modern browsers return a Promise from scrollIntoView, and an effect must
+  // return nothing or a cleanup function, or React crashes trying to call it.
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ behavior: 'smooth' });
+  }, [turns, chat.isPending]);
 
   const send = () => {
     const text = message.trim();

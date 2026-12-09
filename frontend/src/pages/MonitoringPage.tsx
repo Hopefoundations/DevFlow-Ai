@@ -68,7 +68,7 @@ export function MonitoringPage() {
           <option value="5xx">5xx server error</option>
           <option value="error">No response</option>
         </Select>
-        <Select className="w-32" aria-label="Method" value={method} onChange={(e) => { setMethod(e.target.value); setPage(0); }}>
+        <Select className="w-36" aria-label="Method" value={method} onChange={(e) => { setMethod(e.target.value); setPage(0); }}>
           <option value="">Any method</option>
           {['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => <option key={m}>{m}</option>)}
         </Select>

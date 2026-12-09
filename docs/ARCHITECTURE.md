@@ -139,7 +139,8 @@ frontend/src
 |-------|------|----------------|
 | Backend unit | JUnit 5, Mockito | SSRF network policy (53 cases), encryption, webhook signatures, redaction, variable resolution, fallback explainer, AI service |
 | Backend integration | Spring Boot Test + **Testcontainers** (real PostgreSQL 17) | Auth flow and token rotation, workspace isolation, Kanban, webhooks, GitHub/AI config, API execution against a local test server, SSRF blocking |
-| Frontend | Vitest + Testing Library | Token refresh single-flight, 401 retry, error mapping, AI answer labelling, chart table view, key/value editor |
+| Frontend | Vitest + Testing Library | Token refresh single-flight, 401 retry, error mapping, AI answer labelling, chart table view, key/value editor, form-field sizing |
+| End-to-end | **Playwright** (Chromium) against the running stack | A full user journey: login redirect, registration, project, Kanban drag-and-drop persisted across reload, comments, SSRF block in the UI, failed request in monitoring, AI fallback labelling, sign-out/in with return to the requested page, every page in light and dark mode with no uncaught errors |
 
 Integration tests run against a real database because many guarantees (unique indexes, idempotency,
 cascade deletes, Flyway migrations) live in PostgreSQL and cannot be trusted to an in-memory substitute.

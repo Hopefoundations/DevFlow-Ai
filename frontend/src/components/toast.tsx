@@ -39,14 +39,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="fixed right-4 bottom-4 z-[100] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
+      {/* The stack itself ignores the mouse so it never blocks clicks; only the toasts do. */}
+      <div className="pointer-events-none fixed right-4 bottom-4 z-[100] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
         {toasts.map((t) => {
           const Icon = icons[t.kind];
           return (
             <div
               key={t.id}
               role={t.kind === 'error' ? 'alert' : 'status'}
-              className="flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm shadow-lg"
+              className="pointer-events-auto flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm shadow-lg"
             >
               <Icon className={`mt-0.5 size-4 shrink-0 ${iconColor[t.kind]}`} aria-hidden />
               <p className="flex-1 break-words">{t.message}</p>

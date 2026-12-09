@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { errorMessage } from '../lib/api';
 import { Button, Field, Input, Notice } from '../components/ui';
@@ -20,10 +20,8 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle: str
 }
 
 export function LoginPage() {
+  // After a successful sign-in, AnonymousOnly (App.tsx) redirects to the page the user wanted.
   const { login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -35,10 +33,8 @@ export function LoginPage() {
     setLoading(true);
     try {
       await login(email.trim(), password);
-      navigate(from, { replace: true });
     } catch (err) {
       setError(errorMessage(err, 'Login failed'));
-    } finally {
       setLoading(false);
     }
   };
@@ -76,7 +72,6 @@ export function LoginPage() {
 
 export function RegisterPage() {
   const { register } = useAuth();
-  const navigate = useNavigate();
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -94,10 +89,8 @@ export function RegisterPage() {
     setLoading(true);
     try {
       await register(email.trim(), password, displayName.trim());
-      navigate('/', { replace: true });
     } catch (err) {
       setError(errorMessage(err, 'Registration failed'));
-    } finally {
       setLoading(false);
     }
   };

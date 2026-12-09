@@ -28,10 +28,19 @@ function RequireAuth() {
   );
 }
 
+/**
+ * Login and register pages. As soon as the user is signed in this sends them on, to the page they
+ * originally asked for (set by RequireAuth) or the dashboard. It is the only post-login redirect, so
+ * there is no race between competing navigations.
+ */
 function AnonymousOnly() {
   const { status } = useAuth();
+  const location = useLocation();
   if (status === 'loading') return <Spinner label="Loading…" />;
-  if (status === 'authenticated') return <Navigate to="/" replace />;
+  if (status === 'authenticated') {
+    const from = (location.state as { from?: string } | null)?.from;
+    return <Navigate to={from?.startsWith('/') && !from.startsWith('//') ? from : '/'} replace />;
+  }
   return <Outlet />;
 }
 

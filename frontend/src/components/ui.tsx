@@ -60,20 +60,30 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 // ---------------------------------------------------------------- Form fields
 
 const fieldBase =
-  'w-full rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-2/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60';
+  'rounded-md border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-2/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60';
+
+/**
+ * Field classes with a default width (full) and height, each applied only when the caller didn't
+ * pass its own. Both would end up in the class list otherwise, and Tailwind's stylesheet order,
+ * not the class order, decides which one wins (`w-full` beats `w-48`).
+ */
+function fieldClasses(className: string | undefined, height?: string) {
+  const own = className ?? '';
+  return cx(fieldBase, !/(^|\s)w-/.test(own) && 'w-full', height && !/(^|\s)h-/.test(own) && height, own);
+}
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...rest },
   ref,
 ) {
-  return <input ref={ref} className={cx(fieldBase, 'h-9', className)} {...rest} />;
+  return <input ref={ref} className={fieldClasses(className, 'h-9')} {...rest} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea(
   { className, ...rest },
   ref,
 ) {
-  return <textarea ref={ref} className={cx(fieldBase, 'py-2', className)} {...rest} />;
+  return <textarea ref={ref} className={fieldClasses(cx('py-2', className))} {...rest} />;
 });
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select(
@@ -81,7 +91,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   ref,
 ) {
   return (
-    <select ref={ref} className={cx(fieldBase, 'h-9 pr-8', className)} {...rest}>
+    <select ref={ref} className={fieldClasses(cx('pr-8', className), 'h-9')} {...rest}>
       {children}
     </select>
   );
