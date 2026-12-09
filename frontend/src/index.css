@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+/* Dark mode follows the data-theme attribute set by the theme toggle (see lib/theme.tsx). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Design tokens. Surfaces and series colors are the validated data-viz reference palette,
+   so charts and UI share one set of values in both themes. */
+:root {
+  color-scheme: light;
+  --plane: #f9f9f9;
+  --surface: #ffffff;
+  --surface-2: #f3f3f3;
+  --ink: #191919;
+  --ink-2: #666666;
+  --line: #e7e7e7;
+  --axis: #c2c2c2;
+  --accent: #257de0;
+  --accent-ink: #1b64be;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --good: #0aac23;
+  --good-ink: #006c10;
+  --warning: #fbb315;
+  --serious: #f18a59;
+  --critical: #dc3c3d;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --plane: #0b0b0b;
+  --surface: #191919;
+  --surface-2: #242424;
+  --ink: #efefef;
+  --ink-2: #9c9c9c;
+  --line: #303030;
+  --axis: #474747;
+  --accent: #338ced;
+  --accent-ink: #84b9f3;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --good-ink: #53c556;
+}
+
+@theme inline {
+  --color-plane: var(--plane);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-axis: var(--axis);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-good: var(--good);
+  --color-good-ink: var(--good-ink);
+  --color-warning: var(--warning);
+  --color-serious: var(--serious);
+  --color-critical: var(--critical);
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  background: var(--plane);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Markdown produced by the AI assistant. */
+.prose-devflow h1, .prose-devflow h2, .prose-devflow h3 { font-weight: 600; margin: 0.9em 0 0.4em; }
+.prose-devflow h1 { font-size: 1.15rem; }
+.prose-devflow h2 { font-size: 1.05rem; }
+.prose-devflow h3 { font-size: 1rem; }
+.prose-devflow p { margin: 0.5em 0; }
+.prose-devflow ul { list-style: disc; padding-left: 1.4em; margin: 0.5em 0; }
+.prose-devflow ol { list-style: decimal; padding-left: 1.4em; margin: 0.5em 0; }
+.prose-devflow li { margin: 0.2em 0; }
+.prose-devflow code { font-family: var(--font-mono); font-size: 0.85em; background: var(--surface-2); padding: 0.1em 0.35em; border-radius: 4px; }
+.prose-devflow pre { background: var(--surface-2); padding: 0.75em 1em; border-radius: 8px; overflow-x: auto; margin: 0.6em 0; }
+.prose-devflow pre code { background: transparent; padding: 0; }
+.prose-devflow a { color: var(--accent-ink); text-decoration: underline; }
+.prose-devflow table { border-collapse: collapse; margin: 0.6em 0; }
+.prose-devflow th, .prose-devflow td { border: 1px solid var(--line); padding: 0.3em 0.6em; text-align: left; }
+.prose-devflow > :first-child { margin-top: 0; }
