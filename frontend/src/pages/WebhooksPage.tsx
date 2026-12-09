@@ -71,7 +71,7 @@ export function WebhooksPage() {
               />
             </Card>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {list.map((e) => <EndpointCard key={e.id} endpoint={e} isAdmin={isAdmin} onSecret={setSecret} />)}
             </div>
           )

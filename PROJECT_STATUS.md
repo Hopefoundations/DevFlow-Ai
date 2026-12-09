@@ -15,7 +15,7 @@ _Last updated: 2026-12-09_
 | 7 | GitHub (OAuth, PAT, encrypted tokens, repos, branches, commits, PRs, task links, demo mode) | ✅ Done | `GithubAndAiConfigIT` + smoke test (real GitHub API rejected a bogus token correctly) |
 | 8 | AI Assistant (provider-neutral, Anthropic + OpenAI-compatible, redaction, labelled fallback) | ✅ Done | `AiAssistantServiceTest`, `FallbackExplainerTest`, `GithubAndAiConfigIT` |
 | — | Dashboard API (real aggregates) | ✅ Done | `TaskKanbanIT` asserts dashboard numbers |
-| 9 | Frontend (React 19 + TypeScript + Vite + Tailwind 4): 10 pages, dark/light theme, Kanban drag-and-drop, API client, charts | ✅ Done | Vitest (17 tests), type-check, production build, API smoke test through the Vite proxy |
+| 9 | Frontend (React 19 + TypeScript + Vite + Tailwind 4): 10 pages, dark/light theme, Kanban drag-and-drop, API client, charts | ✅ Done | Vitest (19 tests), type-check, production build, API smoke test through the Vite proxy |
 | 10 | Docker deployment, documentation, final verification | ✅ Done | `docker compose up -d --build` + end-to-end script through nginx (below) |
 
 ## Test results (final run, 2026-12-09)
@@ -26,7 +26,7 @@ _Last updated: 2026-12-09_
 | Backend integration (Testcontainers, PostgreSQL 17) | `backend\mvnw.cmd verify` | **20 passed**, 0 failed, 0 skipped |
 | Frontend | `npm test` | **19 passed** (3 files) |
 | Frontend type-check + build | `npm run build` | OK (one warning: single 698 KB JS chunk, 210 KB gzipped) |
-| Browser end-to-end (Playwright, Chromium, Docker stack) | `npm run e2e` | **11 passed**, three consecutive runs |
+| Browser end-to-end (Playwright, Docker stack): 11 tests × desktop Chrome 1440×900, desktop Firefox 1280×800, phone (Pixel 7, 412×915, touch) | `npm run e2e` | **33 passed**, two consecutive runs after the last fix |
 
 ### Bugs found by the browser tests and screenshot review (all fixed)
 
@@ -35,8 +35,11 @@ _Last updated: 2026-12-09_
 | AI Assistant page crashed ("l is not a function") after sending a message | An effect returned the result of `scrollIntoView`, which current Chrome returns as a Promise; React then tried to call it as a cleanup | Effect body no longer returns a value |
 | After signing in, users always landed on the Dashboard instead of the page they asked for | Two competing redirects after login; the route guard's `/` won | One redirect, in the route guard, honouring the requested page |
 | Filter dropdowns stretched to full width and stacked vertically | Inputs always had `w-full`, which beat a caller's `w-48` in Tailwind's stylesheet order | Default width/height apply only when the caller sets none (unit-tested) |
-| Kanban board needed sideways scrolling on a 1440 px screen; a filter label was cut off | Columns at least 240 px wide; method filter too narrow | 200 px minimum columns; wider filter |
+| Kanban board needed sideways scrolling on 1440 px and 1280 px screens; a filter label was cut off | Columns at least 240 px wide; method filter too narrow | 180 px minimum columns (all five fit from 1280 px; phones scroll the board sideways); wider filter |
 | Toast stack blocked clicks in the gaps around notifications | Container caught mouse events | Only the toasts themselves catch the mouse |
+| On phones, Dashboard and Monitoring cards and charts ran off the right edge of the screen | Page grids defined columns only from a breakpoint up; below it the single column grew to fit a long URL or a chart's initial 600 px width | All 12 responsive page grids now start from one screen-width column (`grid-cols-1`); the tests assert no page is wider than the screen |
+| The Log out button had no accessible name on phones (its text is hidden there) | Name came only from the visible text | `aria-label` and tooltip |
+| The Tasks page told phone users to drag cards, which touch screens can't do | — | Hint also mentions opening a card to change its status (tested on the phone) |
 
 ### Docker stack end-to-end (through nginx on http://localhost:3000)
 
@@ -52,8 +55,10 @@ _Last updated: 2026-12-09_
 
 ## Not verified
 
-- **Browsers other than Chromium, and small screens.** The end-to-end tests and the screenshot review
-  (all 10 pages, light and dark) used desktop Chromium at 1440×900 only.
+- **Safari, tablets and real phones.** The browser tests cover desktop Chrome, desktop Firefox and an emulated
+  phone (Chrome with a Pixel 7 screen and touch); Safari (WebKit) and physical devices were not tested.
+  Phone screenshots show the first screen of each page; the lower parts of long pages are covered by the
+  "not wider than the screen" check, not by eye.
 - **GitHub OAuth login flow.** Needs a GitHub OAuth App (`GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`).
   Without it the API correctly returns `409 NOT_CONFIGURED`; demo mode and personal-access-token connect work.
 - **Real AI responses.** Needs an Anthropic or OpenAI-compatible API key. Without it the assistant returns
@@ -74,8 +79,9 @@ See [docs/SECURITY.md](docs/SECURITY.md#known-limitations) for impact and fixes.
 
 ## Possible next steps
 
-1. Confirm the first GitHub Actions run of `.github/workflows/ci.yml` passes (backend, frontend, end-to-end).
-2. Route-level code splitting (`React.lazy`) to shrink the initial bundle.
-3. Extend the browser tests: webhooks page, GitHub demo mode, environments with secret variables, mobile viewport.
-4. Outbound webhooks (reuse signing and retry logic).
-5. Redis-backed rate limiting for multi-instance deployments.
+1. Route-level code splitting (`React.lazy`) to shrink the initial bundle.
+2. Extend the browser tests: webhooks page, GitHub demo mode, environments with secret variables.
+   Each browser run signs in three times; the per-IP login limit is 10 a minute, so three browsers use
+   9 of them. Tests that sign in more often need a separate test user or a higher limit for the test stack.
+3. Outbound webhooks (reuse signing and retry logic).
+4. Redis-backed rate limiting for multi-instance deployments.

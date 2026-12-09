@@ -82,7 +82,7 @@ function Connect({ config }: { config: GithubConfig }) {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <Card>
         <CardHeader title="Sign in with GitHub" subtitle="Recommended: OAuth authorization" />
         <div className="space-y-3 px-5 py-4 text-sm">
@@ -179,7 +179,7 @@ function Connected({ connection }: { connection: GithubConnection }) {
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_1fr]">
         <Card>
           <CardHeader title="Repositories" actions={isAdmin && <Button size="sm" icon={<Plus className="size-3.5" />} onClick={() => setAdding(true)}>Add</Button>} />
           {repos.isLoading ? (

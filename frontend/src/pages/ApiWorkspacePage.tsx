@@ -165,7 +165,7 @@ export function ApiWorkspacePage() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
         <aside className="rounded-xl border border-line bg-surface">
           <div className="px-2 pt-1">
             <Tabs
@@ -780,7 +780,7 @@ function EnvironmentsModal({ canEdit, onClose }: { canEdit: boolean; onClose: ()
       <p className="mb-4 text-sm text-ink-2">
         Use <code className="rounded bg-surface-2 px-1 font-mono text-xs">{'{{name}}'}</code> in URLs, headers and bodies. Secret values are encrypted on the server and never shown again.
       </p>
-      <div className="grid gap-4 md:grid-cols-[180px_1fr]">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[180px_1fr]">
         <ul className="space-y-1">
           {(envs.data ?? []).map((env) => (
             <li key={env.id}>

@@ -102,13 +102,15 @@ npm run typecheck     # TypeScript check
 npm run build         # production build
 
 # Browser end-to-end tests (Playwright). Needs the app running, e.g. `docker compose up -d --build`.
-npx playwright install chromium     # once, downloads the test browser
-npm run e2e                          # against http://localhost:3000
+npx playwright install chromium firefox   # once, downloads the test browsers
+npm run e2e                                # desktop Chrome, desktop Firefox and a phone-sized Chrome
+npm run e2e -- --project=chromium          # just one of them
 $env:E2E_BASE_URL = 'http://localhost:5173'; npm run e2e   # or against the dev server
 ```
 
 Integration tests are skipped, not failed, if Docker is not running. The end-to-end run also saves a
-screenshot of every page in light and dark mode to `frontend/e2e-screenshots/` for a quick visual review.
+screenshot of every page in light and dark mode, per browser, to `frontend/e2e-screenshots/` for a quick
+visual review.
 
 **Continuous integration.** On GitHub, [.github/workflows/ci.yml](.github/workflows/ci.yml) runs all of the
 above on every push to `main` and every pull request: backend tests, frontend checks, then the Playwright

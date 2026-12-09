@@ -160,7 +160,7 @@ function MetricsSection({ m, dimmed }: { m: Metrics; dimmed: boolean }) {
         <StatTile label="Average response time" value={formatMs(m.avgDurationMs)} />
         <StatTile label="95th percentile" value={formatMs(m.p95DurationMs)} detail="95% of requests were faster" />
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <ChartFrame
           title="Requests per day"
           subtitle="Successful and failed requests"

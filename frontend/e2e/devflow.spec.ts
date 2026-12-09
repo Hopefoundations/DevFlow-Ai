@@ -44,9 +44,13 @@ async function dragAndDrop(source: Locator, target: Locator) {
   await page.mouse.up();
 }
 
-async function goTo(label: string, heading = label) {
+/** The phone-sized project: sidebar behind a menu button, and touch instead of mouse drag-and-drop. */
+const isMobile = () => test.info().project.name === 'mobile';
+
+async function goTo(label: string) {
+  if (isMobile()) await page.getByRole('button', { name: 'Open menu' }).click();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label, exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible();
 }
 
 test('signed-out visitors are sent to the login page', async () => {
@@ -66,8 +70,9 @@ test('registration rejects a weak password, then creates the account and a works
   await page.getByLabel('Password').fill(user.password);
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
-  await expect(page.getByRole('banner').getByText(user.name, { exact: true })).toBeVisible();
-  await expect(page.getByRole('combobox')).toHaveValue(/.+/); // personal workspace selected
+  // The header shows the user's name from tablet width up; on phones it's hidden to save space.
+  if (!isMobile()) await expect(page.getByRole('banner').getByText(user.name, { exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('combobox')).toHaveValue(/.+/); // personal workspace selected
 });
 
 test('a project can be created', async () => {
@@ -80,7 +85,7 @@ test('a project can be created', async () => {
   await expect(page.getByText(projectName).first()).toBeVisible();
 });
 
-test('a task can be created and dragged across the Kanban board, and the move persists', async () => {
+test('a task can be created and moved across the Kanban board, and the move persists', async () => {
   await goTo('Tasks');
   await page.getByRole('button', { name: 'New task' }).click();
   const dialog = page.getByRole('dialog', { name: 'New task' });
@@ -94,7 +99,18 @@ test('a task can be created and dragged across the Kanban board, and the move pe
   const card = page.locator('article', { hasText: taskTitle });
   await expect(todo.locator('article', { hasText: taskTitle })).toBeVisible();
 
-  await dragAndDrop(card, done);
+  if (isMobile()) {
+    // Touch screens don't produce HTML5 drag events, so phone users change the status in the task view.
+    await card.getByRole('button').click();
+    const detail = page.getByRole('dialog', { name: taskTitle });
+    await detail.getByLabel('Status').selectOption('DONE');
+    await detail.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Task updated' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(detail).toBeHidden();
+  } else {
+    await dragAndDrop(card, done);
+  }
   await expect(done.locator('article', { hasText: taskTitle })).toBeVisible();
 
   // Reload: the board is rebuilt from the server, and the session survives via the refresh cookie.
@@ -165,36 +181,38 @@ test('signing out ends the session and signing back in restores it', async () =>
   await expect(page.getByRole('heading', { level: 1, name: 'Tasks' })).toBeVisible();
 });
 
-const PAGES: [label: string, heading: string, slug: string][] = [
-  ['Dashboard', 'Dashboard', 'dashboard'],
-  ['Workspaces', 'Workspaces', 'workspaces'],
-  ['Projects', 'Projects', 'projects'],
-  ['Tasks', 'Tasks', 'tasks'],
-  ['API Workspace', 'API Workspace', 'api-workspace'],
-  ['API Monitoring', 'API Monitoring', 'monitoring'],
-  ['Webhooks', 'Webhooks', 'webhooks'],
-  ['GitHub', 'GitHub', 'github'],
-  ['AI Assistant', 'AI Assistant', 'ai'],
-  ['Settings', 'Settings', 'settings'],
+const PAGES: [label: string, slug: string][] = [
+  ['Dashboard', 'dashboard'],
+  ['Workspaces', 'workspaces'],
+  ['Projects', 'projects'],
+  ['Tasks', 'tasks'],
+  ['API Workspace', 'api-workspace'],
+  ['API Monitoring', 'monitoring'],
+  ['Webhooks', 'webhooks'],
+  ['GitHub', 'github'],
+  ['AI Assistant', 'ai'],
+  ['Settings', 'settings'],
 ];
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`every page renders without errors in ${scheme} mode`, async () => {
     await page.emulateMedia({ colorScheme: scheme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
-    for (const [label, heading, slug] of PAGES) {
-      // API Workspace has no page heading; its sidebar title is enough to know it rendered.
-      if (slug === 'api-workspace') {
-        await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label, exact: true }).click();
-        await expect(page.getByRole('button', { name: 'New request' })).toBeVisible();
-      } else {
-        await goTo(label, heading);
-      }
+    for (const [label, slug] of PAGES) {
+      await goTo(label);
       await page.waitForLoadState('networkidle');
       await expect(page.getByRole('status').filter({ hasText: /Loading|Restoring/ })).toHaveCount(0);
       await expect(page.getByText("Couldn't load this")).toHaveCount(0);
+      // Nothing may stick out sideways. The content scrolls inside <main>, so that's where overflow shows up;
+      // wide things like the Kanban board scroll inside their own box and don't count.
+      const overflow = await page.evaluate(() => {
+        const main = document.querySelector('main')!;
+        return Math.max(main.scrollWidth - main.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      });
+      expect.soft(overflow, `${slug} is wider than the screen`).toBeLessThanOrEqual(0);
       // Saved for a human to review the look of each page (git-ignored).
-      await page.screenshot({ path: `e2e-screenshots/${scheme}-${slug}.png`, fullPage: true, animations: 'disabled' });
+      const project = test.info().project.name;
+      await page.screenshot({ path: `e2e-screenshots/${project}-${scheme}-${slug}.png`, fullPage: true, animations: 'disabled' });
     }
   });
 }

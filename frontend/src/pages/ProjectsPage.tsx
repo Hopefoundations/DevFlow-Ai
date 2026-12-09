@@ -60,7 +60,7 @@ export function ProjectsPage() {
               action={canEdit && <Button variant="primary" onClick={() => setEditing('new')}>Create a project</Button>}
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {list.map((p) => {
                 const done = p.taskCounts.DONE ?? 0;
                 const pct = p.totalTasks ? Math.round((done / p.totalTasks) * 100) : 0;

@@ -146,6 +146,8 @@ export function Layout() {
             </span>
             <button
               onClick={() => void logout()}
+              aria-label="Log out"
+              title="Log out"
               className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink"
             >
               <LogOut className="size-4" aria-hidden />

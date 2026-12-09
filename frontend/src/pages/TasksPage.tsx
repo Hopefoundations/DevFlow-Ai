@@ -117,7 +117,7 @@ export function TasksPage() {
     <>
       <PageHeader
         title="Tasks"
-        description={canEdit ? 'Drag cards between columns to update their status.' : 'You have read-only access in this workspace.'}
+        description={canEdit ? 'Drag cards between columns to update their status, or open a card to change it.' : 'You have read-only access in this workspace.'}
         actions={
           canEdit && (
             <Button variant="primary" icon={<Plus className="size-4" />} disabled={projects.length === 0} onClick={() => setCreating('TODO')}>
@@ -159,7 +159,7 @@ export function TasksPage() {
       ) : tasks.error ? (
         <ErrorState error={tasks.error} onRetry={() => tasks.refetch()} />
       ) : (
-        <div className={cx('grid gap-3 overflow-x-auto pb-4 transition-opacity', tasks.isFetching && 'opacity-80')} style={{ gridTemplateColumns: 'repeat(5, minmax(200px, 1fr))' }}>
+        <div className={cx('grid gap-3 overflow-x-auto pb-4 transition-opacity', tasks.isFetching && 'opacity-80')} style={{ gridTemplateColumns: 'repeat(5, minmax(180px, 1fr))' }}>
           {TASK_STATUSES.map(({ value: status, label }) => {
             const list = columns.get(status)!;
             return (
@@ -495,7 +495,7 @@ function TaskDetailBody({
     });
 
   return (
-    <div className="grid gap-6 md:grid-cols-[1fr_260px]">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-[1fr_260px]">
       <div className="space-y-5">
         <Field label="Title" htmlFor="d-title">
           <Input id="d-title" disabled={!canEdit} maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} />

@@ -81,7 +81,7 @@ export function WorkspacesPage() {
           </Button>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-3">
           {workspaces.map((w) => (
             <button
