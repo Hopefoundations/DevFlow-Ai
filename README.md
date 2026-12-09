@@ -110,6 +110,11 @@ $env:E2E_BASE_URL = 'http://localhost:5173'; npm run e2e   # or against the dev 
 Integration tests are skipped, not failed, if Docker is not running. The end-to-end run also saves a
 screenshot of every page in light and dark mode to `frontend/e2e-screenshots/` for a quick visual review.
 
+**Continuous integration.** On GitHub, [.github/workflows/ci.yml](.github/workflows/ci.yml) runs all of the
+above on every push to `main` and every pull request: backend tests, frontend checks, then the Playwright
+suite against the full Docker stack (started with freshly generated throwaway secrets). Screenshots and
+failure traces are attached to each run as the `e2e-results` artifact.
+
 ## Optional integrations
 
 - **GitHub.** Create an OAuth App (steps in [docs/CONFIGURATION.md](docs/CONFIGURATION.md#github-oauth-app)),

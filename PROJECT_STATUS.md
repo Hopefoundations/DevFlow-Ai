@@ -74,7 +74,7 @@ See [docs/SECURITY.md](docs/SECURITY.md#known-limitations) for impact and fixes.
 
 ## Possible next steps
 
-1. CI pipeline running `mvnw verify`, `npm run build` and the Playwright suite on every push.
+1. Confirm the first GitHub Actions run of `.github/workflows/ci.yml` passes (backend, frontend, end-to-end).
 2. Route-level code splitting (`React.lazy`) to shrink the initial bundle.
 3. Extend the browser tests: webhooks page, GitHub demo mode, environments with secret variables, mobile viewport.
 4. Outbound webhooks (reuse signing and retry logic).
