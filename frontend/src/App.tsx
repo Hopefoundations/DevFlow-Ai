@@ -2,19 +2,24 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation } fr
 import { useAuth } from './auth/AuthProvider';
 import { WorkspaceProvider } from './workspace/WorkspaceProvider';
 import { Layout } from './components/Layout';
+import { lazyPage, PageOutlet } from './components/pageLoading';
 import { Spinner } from './components/ui';
-import { LoginPage, RegisterPage } from './pages/AuthPages';
-import { DashboardPage } from './pages/DashboardPage';
-import { WorkspacesPage } from './pages/WorkspacesPage';
-import { ProjectsPage } from './pages/ProjectsPage';
-import { TasksPage } from './pages/TasksPage';
-import { ApiWorkspacePage } from './pages/ApiWorkspacePage';
-import { MonitoringPage } from './pages/MonitoringPage';
-import { WebhooksPage } from './pages/WebhooksPage';
-import { GithubPage } from './pages/GithubPage';
-import { AiAssistantPage } from './pages/AiAssistantPage';
-import { SettingsPage } from './pages/SettingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+
+// Each page is its own file, downloaded when first opened. Login and register share one. To keep it that
+// way, pages must not import from each other: shared pieces belong in components/.
+const LoginPage = lazyPage(() => import('./pages/AuthPages').then((m) => m.LoginPage));
+const RegisterPage = lazyPage(() => import('./pages/AuthPages').then((m) => m.RegisterPage));
+const DashboardPage = lazyPage(() => import('./pages/DashboardPage').then((m) => m.DashboardPage));
+const WorkspacesPage = lazyPage(() => import('./pages/WorkspacesPage').then((m) => m.WorkspacesPage));
+const ProjectsPage = lazyPage(() => import('./pages/ProjectsPage').then((m) => m.ProjectsPage));
+const TasksPage = lazyPage(() => import('./pages/TasksPage').then((m) => m.TasksPage));
+const ApiWorkspacePage = lazyPage(() => import('./pages/ApiWorkspacePage').then((m) => m.ApiWorkspacePage));
+const MonitoringPage = lazyPage(() => import('./pages/MonitoringPage').then((m) => m.MonitoringPage));
+const WebhooksPage = lazyPage(() => import('./pages/WebhooksPage').then((m) => m.WebhooksPage));
+const GithubPage = lazyPage(() => import('./pages/GithubPage').then((m) => m.GithubPage));
+const AiAssistantPage = lazyPage(() => import('./pages/AiAssistantPage').then((m) => m.AiAssistantPage));
+const SettingsPage = lazyPage(() => import('./pages/SettingsPage').then((m) => m.SettingsPage));
 
 function RequireAuth() {
   const { status } = useAuth();
@@ -41,7 +46,7 @@ function AnonymousOnly() {
     const from = (location.state as { from?: string } | null)?.from;
     return <Navigate to={from?.startsWith('/') && !from.startsWith('//') ? from : '/'} replace />;
   }
-  return <Outlet />;
+  return <PageOutlet />;
 }
 
 const router = createBrowserRouter([

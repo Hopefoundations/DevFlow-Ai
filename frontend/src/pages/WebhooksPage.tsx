@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Plus, RotateCw, Send, Trash2, Webhook } from 'lucide-react';
 import { api, errorMessage, qs } from '../lib/api';
-import type { EndpointWithSecret, PageResponse, SignatureScheme, WebhookEndpoint, WebhookEventDetail, WebhookEventStatus, WebhookEventSummary } from '../lib/types';
+import type { EndpointWithSecret, PageResponse, SignatureScheme, WebhookEndpoint, WebhookEventDetail, WebhookEventSummary } from '../lib/types';
 import { atLeast } from '../lib/types';
 import { useCurrentWorkspace } from '../workspace/WorkspaceProvider';
 import { useToast } from '../components/toast';
+import { WebhookStatusBadge } from '../components/badges';
 import {
   Badge,
   Button,
@@ -27,18 +28,6 @@ import {
   Textarea,
 } from '../components/ui';
 import { formatBytes, formatDateTime, prettyJson, timeAgo, titleCase } from '../lib/format';
-
-const STATUS_TONE: Record<WebhookEventStatus, 'good' | 'critical' | 'warning' | 'neutral' | 'accent'> = {
-  PROCESSED: 'good',
-  FAILED: 'critical',
-  REJECTED: 'warning',
-  RECEIVED: 'neutral',
-  PROCESSING: 'accent',
-};
-
-export function WebhookStatusBadge({ status }: { status: WebhookEventStatus }) {
-  return <Badge tone={STATUS_TONE[status]}>{titleCase(status)}</Badge>;
-}
 
 const SCHEMES: { value: SignatureScheme; label: string }[] = [
   { value: 'DEVFLOW_HMAC_SHA256', label: 'DevFlow (timestamped HMAC-SHA256)' },

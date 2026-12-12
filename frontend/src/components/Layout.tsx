@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import {
   Activity,
   Building2,
@@ -22,7 +22,8 @@ import { useAuth } from '../auth/AuthProvider';
 import { useWorkspace } from '../workspace/WorkspaceProvider';
 import { useTheme, type ThemePreference } from '../lib/theme';
 import { cx, ErrorState, Spinner } from './ui';
-import { CreateWorkspaceCard } from '../pages/WorkspacesPage';
+import { CreateWorkspaceCard } from './CreateWorkspaceCard';
+import { PageOutlet } from './pageLoading';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -98,7 +99,7 @@ export function Layout() {
         <CreateWorkspaceCard title="Create your first workspace" />
       </div>
     );
-  } else content = <Outlet />;
+  } else content = <PageOutlet />;
 
   return (
     <div className="flex h-full">

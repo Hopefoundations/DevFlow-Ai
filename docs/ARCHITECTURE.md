@@ -120,10 +120,14 @@ frontend/src
 ├── lib/          api.ts (Axios client, token handling), types.ts (DTO types), format.ts, theme.tsx
 ├── auth/         AuthProvider: restores the session on load via the refresh cookie
 ├── workspace/    WorkspaceProvider: current workspace, remembered in localStorage
-├── components/   ui.tsx (design-system primitives), charts.tsx, Layout, toast, KeyValueEditor
+├── components/   ui.tsx (design-system primitives), charts.tsx, Layout, pageLoading.tsx, toast, and pieces shared by pages
 └── pages/        one file per screen (Dashboard, Projects, Tasks, API Workspace, Monitoring, …)
 ```
 
+- **Code splitting.** `App.tsx` loads every page with `React.lazy` (through `lazyPage`), so the browser downloads
+  a page's code the first time it is opened. `PageOutlet` shows the loading state inside the layout, and a page
+  that can't be downloaded (offline, or a newer version was deployed) offers a Reload button. Pages must not
+  import from each other, or their code ends up bundled together: shared pieces go in `components/`.
 - **Server state** lives in TanStack Query (caching, refetching, invalidation after mutations).
   There is no global store beyond auth, workspace and theme contexts.
 - **Auth flow.** The access token is kept only in memory. On page load, `AuthProvider` calls
@@ -139,7 +143,7 @@ frontend/src
 |-------|------|----------------|
 | Backend unit | JUnit 5, Mockito | SSRF network policy (53 cases), encryption, webhook signatures, redaction, variable resolution, fallback explainer, AI service |
 | Backend integration | Spring Boot Test + **Testcontainers** (real PostgreSQL 17) | Auth flow and token rotation, workspace isolation, Kanban, webhooks, GitHub/AI config, API execution against a local test server, SSRF blocking |
-| Frontend | Vitest + Testing Library | Token refresh single-flight, 401 retry, error mapping, AI answer labelling, chart table view, key/value editor, form-field sizing |
+| Frontend | Vitest + Testing Library | Token refresh single-flight, 401 retry, error mapping, AI answer labelling, chart table view, key/value editor, form-field sizing, lazy page loading and download failure |
 | End-to-end | **Playwright** against the running stack, in desktop Chrome, desktop Firefox and a phone-sized Chrome with touch | A full user journey: login redirect, registration, project, moving a Kanban card (drag-and-drop on desktop, the task view on the phone) persisted across reload, comments, SSRF block in the UI, failed request in monitoring, AI fallback labelling, sign-out/in with return to the requested page, every page in light and dark mode with no uncaught errors and nothing wider than the screen |
 
 Integration tests run against a real database because many guarantees (unique indexes, idempotency,

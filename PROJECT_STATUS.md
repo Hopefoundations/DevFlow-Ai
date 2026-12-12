@@ -1,6 +1,6 @@
 # DevFlow AI — Project Status
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-12_
 
 ## Milestones
 
@@ -15,17 +15,17 @@ _Last updated: 2026-12-09_
 | 7 | GitHub (OAuth, PAT, encrypted tokens, repos, branches, commits, PRs, task links, demo mode) | ✅ Done | `GithubAndAiConfigIT` + smoke test (real GitHub API rejected a bogus token correctly) |
 | 8 | AI Assistant (provider-neutral, Anthropic + OpenAI-compatible, redaction, labelled fallback) | ✅ Done | `AiAssistantServiceTest`, `FallbackExplainerTest`, `GithubAndAiConfigIT` |
 | — | Dashboard API (real aggregates) | ✅ Done | `TaskKanbanIT` asserts dashboard numbers |
-| 9 | Frontend (React 19 + TypeScript + Vite + Tailwind 4): 10 pages, dark/light theme, Kanban drag-and-drop, API client, charts | ✅ Done | Vitest (19 tests), type-check, production build, API smoke test through the Vite proxy |
+| 9 | Frontend (React 19 + TypeScript + Vite + Tailwind 4): 10 pages, dark/light theme, Kanban drag-and-drop, API client, charts | ✅ Done | Vitest (22 tests), type-check, production build, API smoke test through the Vite proxy |
 | 10 | Docker deployment, documentation, final verification | ✅ Done | `docker compose up -d --build` + end-to-end script through nginx (below) |
 
-## Test results (final run, 2026-12-09)
+## Test results (2026-12-09; the two frontend rows 2026-12-12)
 
 | Suite | Command | Result |
 |-------|---------|--------|
 | Backend unit | `backend\mvnw.cmd test` | **78 passed**, 0 failed, 0 skipped |
 | Backend integration (Testcontainers, PostgreSQL 17) | `backend\mvnw.cmd verify` | **20 passed**, 0 failed, 0 skipped |
-| Frontend | `npm test` | **19 passed** (3 files) |
-| Frontend type-check + build | `npm run build` | OK (one warning: single 698 KB JS chunk, 210 KB gzipped) |
+| Frontend | `npm test` | **22 passed** (4 files) |
+| Frontend type-check + build | `npm run build` | OK, no warnings. Main JS file 443 KB (142 KB gzipped), down from 699 KB (210 KB); each page is a separate file |
 | Browser end-to-end (Playwright, Docker stack): 11 tests × desktop Chrome 1440×900, desktop Firefox 1280×800, phone (Pixel 7, 412×915, touch) | `npm run e2e` | **33 passed**, two consecutive runs after the last fix |
 
 ### Bugs found by the browser tests and screenshot review (all fixed)
@@ -55,6 +55,9 @@ _Last updated: 2026-12-09_
 
 ## Not verified
 
+- **End-to-end tests after code splitting (2026-12-12).** Docker was not available on the development machine, so
+  the Playwright suite above last ran before that change. The production build was checked in desktop Chrome with
+  a mocked API instead: deep links, sign-in redirects, navigation, and slow and failed page downloads.
 - **Safari, tablets and real phones.** The browser tests cover desktop Chrome, desktop Firefox and an emulated
   phone (Chrome with a Pixel 7 screen and touch); Safari (WebKit) and physical devices were not tested.
   Phone screenshots show the first screen of each page; the lower parts of long pages are covered by the
@@ -69,7 +72,6 @@ _Last updated: 2026-12-09_
 - Rate limiting is in-memory and per backend instance (fine for one instance; use Redis/Bucket4j for several).
 - Disconnecting GitHub deletes the stored token but does not revoke it on GitHub's side.
 - Webhooks are inbound only (the data model has a `direction` column ready for outbound).
-- The frontend ships as one 698 KB JavaScript bundle; route-level code splitting would speed up first load.
 - Creating a folder in the API Workspace uses the browser's built-in prompt dialog rather than a styled modal.
 - No email verification, password reset or MFA.
 - CSP allows inline scripts for the small theme script that prevents a light/dark flash.
@@ -79,7 +81,7 @@ See [docs/SECURITY.md](docs/SECURITY.md#known-limitations) for impact and fixes.
 
 ## Possible next steps
 
-1. Route-level code splitting (`React.lazy`) to shrink the initial bundle.
+1. Re-run `npm run e2e` against the Docker stack after the code-splitting change (see "Not verified").
 2. Extend the browser tests: webhooks page, GitHub demo mode, environments with secret variables.
    Each browser run signs in three times; the per-IP login limit is 10 a minute, so three browsers use
    9 of them. Tests that sign in more often need a separate test user or a higher limit for the test stack.

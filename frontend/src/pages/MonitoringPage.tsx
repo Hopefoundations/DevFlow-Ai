@@ -5,16 +5,11 @@ import { api, errorMessage, qs } from '../lib/api';
 import type { ChatResponse, LogDetail, LogSummary, Metrics, PageResponse } from '../lib/types';
 import { useCurrentWorkspace } from '../workspace/WorkspaceProvider';
 import { useToast } from '../components/toast';
-import { Badge, Button, cx, EmptyState, ErrorState, Input, Modal, PageHeader, Select, Spinner, Tabs } from '../components/ui';
+import { AiAnswer } from '../components/AiAnswer';
+import { StatusCodeBadge } from '../components/badges';
+import { Button, cx, EmptyState, ErrorState, Input, Modal, PageHeader, Select, Spinner, Tabs } from '../components/ui';
 import { ChartFrame, DataTable, HBars, Legend, LineChart, SERIES, StackedColumns, StatTile } from '../components/charts';
 import { formatBytes, formatCount, formatDateTime, formatMs, formatPercent, prettyJson, timeAgo } from '../lib/format';
-import { AiAnswer } from './AiAssistantPage';
-
-export function StatusCodeBadge({ code, success, text, compact }: { code?: number; success: boolean; text?: string; compact?: boolean }) {
-  if (code === undefined || code === null) return <Badge tone="critical">{compact ? 'ERR' : 'No response'}</Badge>;
-  const tone = success ? 'good' : code >= 500 ? 'critical' : 'warning';
-  return <Badge tone={tone} className="tabular-nums">{code}{!compact && text ? ` ${text}` : ''}</Badge>;
-}
 
 const RANGES = [
   { days: 1, label: 'Last 24 hours' },

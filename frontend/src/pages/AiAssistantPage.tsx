@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import Markdown from 'react-markdown';
-import { BookOpen, Bot, Send, ShieldCheck, Sparkles, Trash2 } from 'lucide-react';
+import { Bot, Send, Sparkles, Trash2 } from 'lucide-react';
 import { api, errorMessage } from '../lib/api';
 import type { AiMode, AiStatus, ChatMessage, ChatResponse } from '../lib/types';
 import { atLeast } from '../lib/types';
 import { useCurrentWorkspace } from '../workspace/WorkspaceProvider';
-import { Badge, Button, cx, Notice, PageHeader, Select, Spinner, Textarea } from '../components/ui';
+import { AiAnswer } from '../components/AiAnswer';
+import { Button, cx, Notice, PageHeader, Select, Spinner, Textarea } from '../components/ui';
 
 const MODES: { value: AiMode; label: string; placeholder: string }[] = [
   { value: 'GENERAL', label: 'Ask anything', placeholder: 'Ask a technical question…' },
@@ -18,31 +19,6 @@ const MODES: { value: AiMode; label: string; placeholder: string }[] = [
   { value: 'DOCS_EXPLAIN', label: 'Explain API docs', placeholder: 'Paste documentation in Context and ask for an explanation.' },
   { value: 'GENERATE_REQUEST', label: 'Generate example request', placeholder: 'e.g. Create a POST request that creates a customer with name and email.' },
 ];
-
-/** Renders an assistant answer with a clear label of where it came from. */
-export function AiAnswer({ response }: { response: ChatResponse }) {
-  return (
-    <div>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        {response.source === 'AI' ? (
-          <Badge tone="accent"><Sparkles className="size-3" aria-hidden />AI · {response.model}</Badge>
-        ) : (
-          <Badge><BookOpen className="size-3" aria-hidden />Built-in explanation (no AI provider configured)</Badge>
-        )}
-        {response.redacted && <Badge tone="good"><ShieldCheck className="size-3" aria-hidden />Secrets redacted</Badge>}
-      </div>
-      <div className="prose-devflow text-sm">
-        <Markdown
-          skipHtml
-          components={{ a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer noopener">{children}</a> }}
-        >
-          {response.content}
-        </Markdown>
-      </div>
-      {response.notice && <p className="mt-2 text-xs text-ink-2">{response.notice}</p>}
-    </div>
-  );
-}
 
 interface Turn { role: 'user' | 'assistant'; content: string; response?: ChatResponse; context?: string }
 

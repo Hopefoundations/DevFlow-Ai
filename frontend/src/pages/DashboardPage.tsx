@@ -5,11 +5,10 @@ import { api } from '../lib/api';
 import type { Dashboard } from '../lib/types';
 import { TASK_STATUSES } from '../lib/types';
 import { useCurrentWorkspace } from '../workspace/WorkspaceProvider';
+import { StatusCodeBadge, WebhookStatusBadge } from '../components/badges';
 import { Badge, Card, CardHeader, EmptyState, PageHeader, QueryState } from '../components/ui';
 import { ChartFrame, DataTable, SegmentedBar, SERIES, StatTile } from '../components/charts';
 import { formatCount, formatMs, formatPercent, timeAgo } from '../lib/format';
-import { StatusCodeBadge } from './MonitoringPage';
-import { WebhookStatusBadge } from './WebhooksPage';
 
 export function DashboardPage() {
   const ws = useCurrentWorkspace();

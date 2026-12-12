@@ -35,6 +35,8 @@ import type {
 import { atLeast } from '../lib/types';
 import { useCurrentWorkspace } from '../workspace/WorkspaceProvider';
 import { useToast } from '../components/toast';
+import { AiAnswer } from '../components/AiAnswer';
+import { StatusCodeBadge } from '../components/badges';
 import { KeyValueEditor } from '../components/KeyValueEditor';
 import {
   Badge,
@@ -53,8 +55,6 @@ import {
   Textarea,
 } from '../components/ui';
 import { formatBytes, formatMs, prettyJson, timeAgo } from '../lib/format';
-import { StatusCodeBadge } from './MonitoringPage';
-import { AiAnswer } from './AiAssistantPage';
 
 const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const methodColor: Record<string, string> = {

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { ChartFrame, DataTable, SegmentedBar } from './charts';
 import { KeyValueEditor } from './KeyValueEditor';
 import { Input, Select } from './ui';
-import { AiAnswer } from '../pages/AiAssistantPage';
+import { AiAnswer } from './AiAnswer';
 import { useState } from 'react';
 import type { KeyValue } from '../lib/types';
 
