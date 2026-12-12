@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * DEVELOPMENT-ONLY mock GitHub data, used when a workspace creates a DEMO connection (allowed only
@@ -71,19 +72,32 @@ public class DemoGithubGateway implements GithubGateway {
     @Override
     public List<GhPull> listPulls(String token, String fullName, String state) {
         GhRepo r = getRepository(token, fullName);
-        return List.of(
+        return Stream.of(
                 new GhPull(42, "Add idempotency keys to payment creation", "open", "ada-demo", false,
                         r.htmlUrl() + "/pull/42", "feature/idempotency-keys", "main", T0.plus(4, ChronoUnit.DAYS), T0.plus(5, ChronoUnit.DAYS)),
                 new GhPull(41, "Fix timeout handling for slow upstreams", "open", "grace-demo", true,
-                        r.htmlUrl() + "/pull/41", "fix/timeout-handling", "main", T0.plus(3, ChronoUnit.DAYS), T0.plus(4, ChronoUnit.DAYS)));
+                        r.htmlUrl() + "/pull/41", "fix/timeout-handling", "main", T0.plus(3, ChronoUnit.DAYS), T0.plus(4, ChronoUnit.DAYS)),
+                new GhPull(38, "Return 409 on duplicate charge", "merged", "alan-demo", false,
+                        r.htmlUrl() + "/pull/38", "fix/duplicate-charge", "main", T0.plus(1, ChronoUnit.DAYS), T0.plus(2, ChronoUnit.DAYS)))
+                .filter(p -> matches(p.state(), state)).toList();
     }
 
     @Override
     public List<GhIssue> listIssues(String token, String fullName, String state) {
         GhRepo r = getRepository(token, fullName);
-        return List.of(
+        return Stream.of(
                 new GhIssue(17, "Duplicate charges when client retries", "open", "alan-demo", r.htmlUrl() + "/issues/17", T0),
-                new GhIssue(12, "Document webhook signature verification", "open", "ada-demo", r.htmlUrl() + "/issues/12", T0));
+                new GhIssue(12, "Document webhook signature verification", "open", "ada-demo", r.htmlUrl() + "/issues/12", T0))
+                .filter(i -> matches(i.state(), state)).toList();
+    }
+
+    /** Applies the open/closed/all filter the way GitHub does. */
+    private static boolean matches(String itemState, String requested) {
+        return switch (GithubApiClient.state(requested)) {
+            case "open" -> itemState.equals("open");
+            case "closed" -> !itemState.equals("open");
+            default -> true;
+        };
     }
 
     @Override

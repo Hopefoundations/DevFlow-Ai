@@ -106,6 +106,27 @@ class ApiExecutionIT extends IntegrationTestBase {
     }
 
     @Test
+    void namesUndefinedUrlVariablesAndUsesDefinedOnes() throws Exception {
+        Session s = register("Vars");
+        String ws = "/api/workspaces/" + s.workspaceId();
+        String env = body(mvc.perform(authJson(post(ws + "/api-environments"), s, Map.of("name", "Test", "variables", List.of(
+                        Map.of("key", "base", "value", baseUrl, "enabled", true, "secret", false),
+                        Map.of("key", "off", "value", "hello", "enabled", false, "secret", false)))))
+                .andReturn()).get("id").asText();
+
+        mvc.perform(authJson(post(ws + "/api-execute"), s, Map.of("method", "GET", "url", "{{base}}/hello", "environmentId", env)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusCode").value(200));
+        mvc.perform(authJson(post(ws + "/api-execute"), s, Map.of("method", "GET", "url", "{{base}}/hello")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Undefined variable in the URL: {{base}}.")));
+        // A variable that is switched off counts as undefined.
+        mvc.perform(authJson(post(ws + "/api-execute"), s, Map.of("method", "GET", "url", "{{base}}/{{off}}", "environmentId", env)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Undefined variable in the URL: {{off}}.")));
+    }
+
+    @Test
     void reportsErrorsCapsResponsesAndEnforcesTimeouts() throws Exception {
         Session s = register("Exec2");
         String ws = "/api/workspaces/" + s.workspaceId();

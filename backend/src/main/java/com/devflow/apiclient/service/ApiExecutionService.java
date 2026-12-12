@@ -94,7 +94,7 @@ public class ApiExecutionService {
         Set<String> unresolved = new TreeSet<>();
 
         // 1. Resolve variables and build the final URL with query parameters
-        String url = VariableResolver.resolve(req.url().trim(), vars, unresolved);
+        String url = VariableResolver.resolveUrl(req.url().trim(), vars);
         StringBuilder query = new StringBuilder();
         for (KeyValue p : CollectionService.clean(req.queryParams())) {
             if (!p.isEnabled()) {

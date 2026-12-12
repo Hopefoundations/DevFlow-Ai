@@ -3,6 +3,10 @@
 /* Dark mode follows the data-theme attribute set by the theme toggle (see lib/theme.tsx). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* Devices with a mouse. Anything hidden until hover must use this, or touch screens could never reach it.
+   Hide with opacity-0, not invisible: the Tab key skips invisible buttons. */
+@custom-variant can-hover (@media (hover: hover));
+
 /* Design tokens. Surfaces and series colors are the validated data-viz reference palette,
    so charts and UI share one set of values in both themes. */
 :root {

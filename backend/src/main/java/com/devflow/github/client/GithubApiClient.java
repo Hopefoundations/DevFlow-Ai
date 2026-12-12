@@ -144,7 +144,8 @@ public class GithubApiClient implements GithubGateway {
         return fullName;
     }
 
-    private static String state(String s) {
+    /** GitHub's state filter: open (the default), closed (includes merged pull requests) or all. */
+    static String state(String s) {
         String v = s == null ? "open" : s.toLowerCase(Locale.ROOT);
         return switch (v) {
             case "open", "closed", "all" -> v;

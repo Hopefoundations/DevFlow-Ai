@@ -129,7 +129,10 @@ frontend/src
   that can't be downloaded (offline, or a newer version was deployed) offers a Reload button. Pages must not
   import from each other, or their code ends up bundled together: shared pieces go in `components/`.
 - **Server state** lives in TanStack Query (caching, refetching, invalidation after mutations).
-  There is no global store beyond auth, workspace and theme contexts.
+  There is no global store beyond auth, workspace and theme contexts. After a delete, first take the item out of
+  the cached list (`setQueryData`) and only then refetch: refreshing the deleted item's own query asks the server
+  for something that is gone and gets a 404. Don't keep the id of something deletable without checking that it
+  still exists.
 - **Auth flow.** The access token is kept only in memory. On page load, `AuthProvider` calls
   `/api/auth/refresh`; the browser sends the HttpOnly cookie automatically. When any request gets
   `401`, the Axios interceptor performs **one** refresh (shared by all concurrent requests) and retries.
@@ -141,10 +144,10 @@ frontend/src
 
 | Layer | Tool | What it covers |
 |-------|------|----------------|
-| Backend unit | JUnit 5, Mockito | SSRF network policy (53 cases), encryption, webhook signatures, redaction, variable resolution, fallback explainer, AI service |
+| Backend unit | JUnit 5, Mockito | SSRF network policy (53 cases), encryption, webhook signatures, redaction, variable resolution, GitHub demo filters, fallback explainer, AI service |
 | Backend integration | Spring Boot Test + **Testcontainers** (real PostgreSQL 17) | Auth flow and token rotation, workspace isolation, Kanban, webhooks, GitHub/AI config, API execution against a local test server, SSRF blocking |
-| Frontend | Vitest + Testing Library | Token refresh single-flight, 401 retry, error mapping, AI answer labelling, chart table view, key/value editor, form-field sizing, lazy page loading and download failure |
-| End-to-end | **Playwright** against the running stack, in desktop Chrome, desktop Firefox and a phone-sized Chrome with touch | A full user journey: login redirect, registration, project, moving a Kanban card (drag-and-drop on desktop, the task view on the phone) persisted across reload, comments, SSRF block in the UI, failed request in monitoring, AI fallback labelling, sign-out/in with return to the requested page, every page in light and dark mode with no uncaught errors and nothing wider than the screen |
+| Frontend | Vitest + Testing Library | Token refresh single-flight, 401 retry, error mapping, AI answer labelling, chart table view, key/value editor, form-field sizing, lazy page loading and download failure, no requests for something just deleted (collections, requests, environments, GitHub repositories, webhook endpoints) |
+| End-to-end | **Playwright** against the running stack, in desktop Chrome, desktop Firefox and a phone-sized Chrome with touch | A full user journey: login redirect, registration, project, moving a Kanban card (drag-and-drop on desktop, the task view on the phone) persisted across reload, comments, SSRF block in the UI, failed request in monitoring, AI fallback labelling, environments (secrets stay masked), collections, webhooks (signed, forged and duplicate deliveries), GitHub demo mode, recovery from server errors, sign-out/in with return to the requested page, every page in light and dark mode with nothing wider than the screen. Every test fails on an uncaught or console error, or on a failed request it didn't announce with `expectFailures` |
 
 Integration tests run against a real database because many guarantees (unique indexes, idempotency,
 cascade deletes, Flyway migrations) live in PostgreSQL and cannot be trusted to an in-memory substitute.

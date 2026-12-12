@@ -146,12 +146,19 @@ function Connected({ connection }: { connection: GithubConnection }) {
       setConfirm(false);
       void qc.invalidateQueries({ queryKey: ['github-connection', ws.id] });
       void qc.invalidateQueries({ queryKey: ['github-repos', ws.id] });
+      qc.removeQueries({ queryKey: ['github-available', ws.id] }); // the next account has other repositories
+      void qc.invalidateQueries({ queryKey: ['dashboard', ws.id] });
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/workspaces/${ws.id}/github/repositories/${id}`),
-    onSuccess: () => { setSelected(null); void qc.invalidateQueries({ queryKey: ['github-repos', ws.id] }); },
+    onSuccess: (_, id) => {
+      // Take it off the list right away, or the page could fall back to showing the repository that was just removed.
+      qc.setQueryData<GithubRepo[]>(['github-repos', ws.id], (list) => list?.filter((r) => r.id !== id));
+      void qc.invalidateQueries({ queryKey: ['github-repos', ws.id] });
+      void qc.invalidateQueries({ queryKey: ['github-available', ws.id] }); // it can be added again
+    },
     onError: (e) => toast.error(errorMessage(e)),
   });
   const current = repos.data?.find((r) => r.id === selected) ?? repos.data?.[0];
@@ -197,7 +204,7 @@ function Connected({ connection }: { connection: GithubConnection }) {
                     <span className="flex items-center gap-1.5 truncate">{r.privateRepo && <Lock className="size-3.5 shrink-0 text-ink-2" aria-label="Private" />}{r.fullName}</span>
                   </button>
                   {isAdmin && (
-                    <button className="invisible p-1.5 text-ink-2 group-hover:visible hover:text-critical" onClick={() => remove.mutate(r.id)} aria-label={`Remove ${r.fullName}`}>
+                    <button className="p-1.5 text-ink-2 can-hover:opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 hover:text-critical" onClick={() => remove.mutate(r.id)} aria-label={`Remove ${r.fullName}`}>
                       <Trash2 className="size-3.5" />
                     </button>
                   )}

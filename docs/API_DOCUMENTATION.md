@@ -200,6 +200,9 @@ success, durationMs, sizeBytes, headers, body` (max 1 MiB, `truncated` flag), `f
 redirects), `unresolvedVariables` and `errorMessage` (timeouts, DNS failures, blocked destinations).
 `statusCode` is `null` if no HTTP response was received.
 
+`unresolvedVariables` lists undefined `{{variables}}` in parameters, headers and the body; the request is still
+sent. An undefined variable in the **URL** is refused with `400`, and the message names every missing variable.
+
 ### Monitoring (`/api/workspaces/{wid}/monitoring`, VIEWER)
 
 | Method | Path | Notes |

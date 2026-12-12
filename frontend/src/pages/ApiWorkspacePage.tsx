@@ -79,6 +79,8 @@ interface Draft {
 }
 
 const emptyDraft = (): Draft => ({ name: 'Untitled request', method: 'GET', url: '', headers: [], queryParams: [], body: '', bodyType: 'NONE' });
+/** Keeps what was typed but forgets the saved request it came from, which is gone. Sending or saving with its id would fail. */
+const asUnsaved = (d: Draft): Draft => ({ ...d, id: undefined, collectionId: undefined, folderId: undefined });
 
 export function ApiWorkspacePage() {
   const ws = useCurrentWorkspace();
@@ -96,10 +98,21 @@ export function ApiWorkspacePage() {
   const [analysis, setAnalysis] = useState<ChatResponse | 'loading' | null>(null);
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
 
+  // Saved requests and results belong to one workspace, so switching to another lets go of them.
+  const [shownWorkspace, setShownWorkspace] = useState(ws.id);
+  if (shownWorkspace !== ws.id) {
+    setShownWorkspace(ws.id);
+    setDraft(asUnsaved);
+    setResult(null);
+    setAnalysis(null);
+  }
+
   const environments = useQuery({
     queryKey: ['environments', ws.id],
     queryFn: async () => (await api.get<Environment[]>(`/workspaces/${ws.id}/api-environments`)).data,
   });
+  // The selected environment may have been deleted since; sending its id would make every request fail.
+  const activeEnvId = environments.data?.some((env) => env.id === envId) ? envId : '';
 
   const execute = useMutation({
     mutationFn: async () =>
@@ -111,7 +124,7 @@ export function ApiWorkspacePage() {
           queryParams: draft.queryParams,
           body: draft.bodyType === 'NONE' ? undefined : draft.body,
           bodyType: draft.bodyType,
-          environmentId: envId || undefined,
+          environmentId: activeEnvId || undefined,
           requestId: draft.id,
           timeoutMs,
         })
@@ -157,7 +170,7 @@ export function ApiWorkspacePage() {
           <p className="mt-1 text-sm text-ink-2">Requests run on the DevFlow server with timeouts, size limits and SSRF protection.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Select className="w-48" aria-label="Environment" value={envId} onChange={(e) => setEnvId(e.target.value)}>
+          <Select className="w-48" aria-label="Environment" value={activeEnvId} onChange={(e) => setEnvId(e.target.value)}>
             <option value="">No environment</option>
             {(environments.data ?? []).map((env) => <option key={env.id} value={env.id}>{env.name}</option>)}
           </Select>
@@ -198,6 +211,7 @@ export function ApiWorkspacePage() {
                   setResult(null);
                 }}
                 onNew={() => { setDraft(emptyDraft()); setResult(null); }}
+                onDeleted={(wasDeleted) => setDraft((d) => (wasDeleted(d) ? asUnsaved(d) : d))}
               />
             ) : (
               <HistorySidebar
@@ -412,7 +426,10 @@ function ResponsePanel({ result, loading, onAnalyze, analyzing }: { result: Exec
 
 // ---------------------------------------------------------------- sidebar: collections
 
-function CollectionsSidebar({ canEdit, activeRequestId, onOpen, onNew }: { canEdit: boolean; activeRequestId?: string; onOpen: (r: SavedRequest) => void; onNew: () => void }) {
+/** Called after a deletion with a test for "was this request part of what was deleted?". */
+type OnDeleted = (wasDeleted: (d: Draft) => boolean) => void;
+
+function CollectionsSidebar({ canEdit, activeRequestId, onOpen, onNew, onDeleted }: { canEdit: boolean; activeRequestId?: string; onOpen: (r: SavedRequest) => void; onNew: () => void; onDeleted: OnDeleted }) {
   const ws = useCurrentWorkspace();
   const qc = useQueryClient();
   const toast = useToast();
@@ -484,14 +501,14 @@ function CollectionsSidebar({ canEdit, activeRequestId, onOpen, onNew }: { canEd
         <p className="px-2 py-4 text-xs text-ink-2">No collections yet. Create one or import a Postman collection, then save requests into it.</p>
       ) : (
         <ul>
-          {collections.data!.map((c) => <CollectionNode key={c.id} collection={c} canEdit={canEdit} activeRequestId={activeRequestId} onOpen={onOpen} />)}
+          {collections.data!.map((c) => <CollectionNode key={c.id} collection={c} canEdit={canEdit} activeRequestId={activeRequestId} onOpen={onOpen} onDeleted={onDeleted} />)}
         </ul>
       )}
     </div>
   );
 }
 
-function CollectionNode({ collection, canEdit, activeRequestId, onOpen }: { collection: Collection; canEdit: boolean; activeRequestId?: string; onOpen: (r: SavedRequest) => void }) {
+function CollectionNode({ collection, canEdit, activeRequestId, onOpen, onDeleted }: { collection: Collection; canEdit: boolean; activeRequestId?: string; onOpen: (r: SavedRequest) => void; onDeleted: OnDeleted }) {
   const ws = useCurrentWorkspace();
   const qc = useQueryClient();
   const toast = useToast();
@@ -507,13 +524,23 @@ function CollectionNode({ collection, canEdit, activeRequestId, onOpen }: { coll
   const remove = useMutation({
     mutationFn: (c: NonNullable<typeof confirm>) =>
       api.delete(c.kind === 'collection' ? base : c.kind === 'folder' ? `${base}/folders/${c.id}` : `${base}/requests/${c.id}`),
-    onSuccess: () => {
+    onSuccess: (_, c) => {
       toast.success('Deleted');
       setConfirm(null);
+      if (c.kind === 'collection') {
+        onDeleted((d) => d.collectionId === c.id);
+        // Take it off the list right away. Refreshing its contents, as below, would ask for a collection that no longer exists.
+        qc.setQueryData<Collection[]>(['collections', ws.id], (list) => list?.filter((x) => x.id !== c.id));
+        void qc.invalidateQueries({ queryKey: ['collections', ws.id] });
+        return;
+      }
+      onDeleted((d) => (c.kind === 'request' ? d.id === c.id : isInFolder(c.id, d.folderId)));
       invalidate();
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+  const isInFolder = (folderId: string, current?: string): boolean =>
+    current !== undefined && (current === folderId || isInFolder(folderId, tree.data?.folders.find((f) => f.id === current)?.parentFolderId));
   const addFolder = useMutation({
     mutationFn: (name: string) => api.post(`${base}/folders`, { name }),
     onSuccess: () => { setOpen(true); invalidate(); },
@@ -546,7 +573,7 @@ function CollectionNode({ collection, canEdit, activeRequestId, onOpen }: { coll
             <span className="truncate">{r.name}</span>
           </button>
           {canEdit && (
-            <button className="invisible p-1 text-ink-2 group-hover:visible hover:text-critical" onClick={() => setConfirm({ kind: 'request', id: r.id, name: r.name })} aria-label={`Delete ${r.name}`}>
+            <button className="p-1 text-ink-2 can-hover:opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 hover:text-critical" onClick={() => setConfirm({ kind: 'request', id: r.id, name: r.name })} aria-label={`Delete ${r.name}`}>
               <Trash2 className="size-3" />
             </button>
           )}
@@ -562,7 +589,7 @@ function CollectionNode({ collection, canEdit, activeRequestId, onOpen }: { coll
             <FolderIcon className="size-3.5" aria-hidden />
             <span className="flex-1 truncate">{f.name}</span>
             {canEdit && (
-              <button className="invisible p-0.5 group-hover:visible hover:text-critical" onClick={() => setConfirm({ kind: 'folder', id: f.id, name: f.name })} aria-label={`Delete folder ${f.name}`}>
+              <button className="p-0.5 can-hover:opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 hover:text-critical" onClick={() => setConfirm({ kind: 'folder', id: f.id, name: f.name })} aria-label={`Delete folder ${f.name}`}>
                 <Trash2 className="size-3" />
               </button>
             )}
@@ -582,7 +609,7 @@ function CollectionNode({ collection, canEdit, activeRequestId, onOpen }: { coll
           <span className="truncate">{collection.name}</span>
           <span className="ml-1 text-xs font-normal text-ink-2">{collection.requestCount}</span>
         </button>
-        <div className="invisible flex group-hover:visible">
+        <div className="flex can-hover:opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100">
           {canEdit && (
             <button
               className="p-1 text-ink-2 hover:text-ink"

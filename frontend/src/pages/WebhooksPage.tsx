@@ -236,7 +236,8 @@ curl -X POST '${url}' \\
 
 function EventsSection({ endpoints }: { endpoints: WebhookEndpoint[] }) {
   const ws = useCurrentWorkspace();
-  const [endpointId, setEndpointId] = useState('');
+  const [chosenEndpoint, setEndpointId] = useState('');
+  const endpointId = endpoints.some((e) => e.id === chosenEndpoint) ? chosenEndpoint : ''; // it may have been deleted since
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState<string | null>(null);

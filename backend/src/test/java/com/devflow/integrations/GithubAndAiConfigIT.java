@@ -37,6 +37,12 @@ class GithubAndAiConfigIT extends IntegrationTestBase {
         mvc.perform(auth(get(gh + "/available-repositories"), s))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].description").value(org.hamcrest.Matchers.containsString("DEMO")));
+        String repo = gh + "/repositories/" + body(mvc.perform(authJson(post(gh + "/repositories"), s,
+                Map.of("fullName", "devflow-demo/payments-api"))).andReturn()).get("id").asText();
+        mvc.perform(auth(get(repo + "/pulls"), s)).andExpect(jsonPath("$[*].state", org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.is("open"))));
+        mvc.perform(auth(get(repo + "/pulls?state=closed"), s)).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].state").value("merged"));
+        mvc.perform(auth(get(repo + "/issues?state=closed"), s)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(auth(delete(gh + "/connection"), s)).andExpect(status().isNoContent());
         mvc.perform(auth(get(gh + "/connection"), s)).andExpect(jsonPath("$.connected").value(false));
     }

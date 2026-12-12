@@ -15,18 +15,33 @@ _Last updated: 2026-12-12_
 | 7 | GitHub (OAuth, PAT, encrypted tokens, repos, branches, commits, PRs, task links, demo mode) | ✅ Done | `GithubAndAiConfigIT` + smoke test (real GitHub API rejected a bogus token correctly) |
 | 8 | AI Assistant (provider-neutral, Anthropic + OpenAI-compatible, redaction, labelled fallback) | ✅ Done | `AiAssistantServiceTest`, `FallbackExplainerTest`, `GithubAndAiConfigIT` |
 | — | Dashboard API (real aggregates) | ✅ Done | `TaskKanbanIT` asserts dashboard numbers |
-| 9 | Frontend (React 19 + TypeScript + Vite + Tailwind 4): 10 pages, dark/light theme, Kanban drag-and-drop, API client, charts | ✅ Done | Vitest (22 tests), type-check, production build, API smoke test through the Vite proxy |
+| 9 | Frontend (React 19 + TypeScript + Vite + Tailwind 4): 10 pages, dark/light theme, Kanban drag-and-drop, API client, charts | ✅ Done | Vitest (33 tests), type-check, production build, API smoke test through the Vite proxy |
 | 10 | Docker deployment, documentation, final verification | ✅ Done | `docker compose up -d --build` + end-to-end script through nginx (below) |
 
-## Test results (2026-12-09; the two frontend rows 2026-12-12)
+## Test results (2026-12-12)
 
 | Suite | Command | Result |
 |-------|---------|--------|
-| Backend unit | `backend\mvnw.cmd test` | **78 passed**, 0 failed, 0 skipped |
-| Backend integration (Testcontainers, PostgreSQL 17) | `backend\mvnw.cmd verify` | **20 passed**, 0 failed, 0 skipped |
-| Frontend | `npm test` | **22 passed** (4 files) |
+| Backend unit | `backend\mvnw.cmd test` | **83 passed**, 0 failed, 0 skipped |
+| Backend integration (Testcontainers, PostgreSQL 17) | `backend\mvnw.cmd verify` | **21 passed**, 0 failed, 0 skipped. Run without Docker: in a temporary copy whose only change was to use a real PostgreSQL 17.12 instead of Testcontainers |
+| Frontend | `npm test` | **33 passed** (7 files) |
 | Frontend type-check + build | `npm run build` | OK, no warnings. Main JS file 443 KB (142 KB gzipped), down from 699 KB (210 KB); each page is a separate file |
-| Browser end-to-end (Playwright, Docker stack): 11 tests × desktop Chrome 1440×900, desktop Firefox 1280×800, phone (Pixel 7, 412×915, touch) | `npm run e2e` | **33 passed**, two consecutive runs after the last fix |
+| Browser end-to-end (Playwright): 25 tests × desktop Chrome 1440×900, desktop Firefox 1280×800, phone (Pixel 7, 412×915, touch) | `npm run e2e` | **75 passed** (25 per browser), 0 failed, 0 skipped, 0 flaky, in each of four consecutive runs. Run against a local stack without Docker (see below) |
+
+The browser tests cover sign-in, projects, the Kanban board, API requests, environments with secret variables,
+collections, webhooks, GitHub demo mode, the AI fallback and the look of every page. With GitHub demo mode switched
+off on the server, the three demo tests are skipped (checked in Chrome: 22 passed, 3 skipped).
+
+Every test fails on an uncaught or console error and on any failed request it didn't announce. The fourth run
+recorded the browser consoles: no page errors, and 28 console errors (14 in Chrome, 14 on the Pixel 7), all of them
+the browser reporting a failure that a test causes on purpose (wrong password, blocked address, simulated outage, …).
+Firefox doesn't write failed requests to the console; nginx's log shows the same server responses there.
+
+**Local stack used on 2026-12-12.** Docker was not available, so the tests ran against the real backend jar, a
+temporary PostgreSQL 17.12 and the production frontend build, served by a real nginx 1.29.8 for Windows using this
+project's `nginx.conf` with only the addresses and folder changed. Rate limits and SSRF protection were at their
+production settings. Also checked through this nginx: security headers, 404 for missing assets, 413 above 2 MB, and
+that forged `X-Real-IP` headers don't get past the login limit.
 
 ### Bugs found by the browser tests and screenshot review (all fixed)
 
@@ -40,6 +55,14 @@ _Last updated: 2026-12-12_
 | On phones, Dashboard and Monitoring cards and charts ran off the right edge of the screen | Page grids defined columns only from a breakpoint up; below it the single column grew to fit a long URL or a chart's initial 600 px width | All 12 responsive page grids now start from one screen-width column (`grid-cols-1`); the tests assert no page is wider than the screen |
 | The Log out button had no accessible name on phones (its text is hidden there) | Name came only from the visible text | `aria-label` and tooltip |
 | The Tasks page told phone users to drag cards, which touch screens can't do | — | Hint also mentions opening a card to change its status (tested on the phone) |
+| On phones, collections, folders, saved requests and GitHub repositories could not be deleted, and collections could not be exported or given folders | Those buttons appeared only on mouse hover, so touch screens never showed them and the Tab key skipped them | Transparent until hover only on devices that can hover; also shown on keyboard focus |
+| After deleting the selected API environment, every request failed with "Environment not found" although the menu said "No environment" | The page kept sending the deleted environment's id | An environment that no longer exists counts as none selected |
+| An undefined `{{variable}}` in the request URL was reported only as "Invalid URL" | The URL was built before missing variables were checked | The server checks first and names every missing variable |
+| GitHub demo data ignored the open/closed filter | The sample lists were returned unfiltered | Same filter rules as the real GitHub client; a merged sample pull request was added so "closed" has something to show |
+| After deleting a collection, or removing a GitHub repository, the page asked for it once more and got a 404 | The page refreshed the deleted collection's contents; the repository page fell back to a stale list that still had the removed one first | The deleted item leaves the cached list before anything is refreshed |
+| A request stayed linked to its saved copy after that copy was deleted or the workspace was switched, so it could no longer be sent | The editor kept the old ids | The editor keeps the text but treats it as a new, unsaved request |
+| After deleting the webhook endpoint that the delivery log was filtered by, the log stayed empty | The filter kept the deleted endpoint's id | An endpoint that no longer exists counts as no filter |
+| A missing `/assets/` file was answered with a 404 marked as cacheable | `always` on the `Cache-Control` header in `nginx.conf` | Only files that exist are marked cacheable |
 
 ### Docker stack end-to-end (through nginx on http://localhost:3000)
 
@@ -51,13 +74,13 @@ _Last updated: 2026-12-12_
 | Webhook receive URL | `http://localhost:3000/api/hooks/…` |
 | Signed webhook delivery / same delivery again | 202 `PROCESSED` / 200 `duplicate` |
 | 12 logins with forged `X-Real-IP` headers | first 10 → 401, then 429 (spoofing does not bypass the rate limit) |
-| Security headers on `/`, SPA routes and `/api/*` | each present exactly once |
+| Security headers on `/`, SPA routes and `/api/*` | each present exactly once, except `Content-Security-Policy` on `/api/*`: the backend and nginx both send one, and browsers apply both |
 
 ## Not verified
 
-- **End-to-end tests after code splitting (2026-12-12).** Docker was not available on the development machine, so
-  the Playwright suite above last ran before that change. The production build was checked in desktop Chrome with
-  a mocked API instead: deep links, sign-in redirects, navigation, and slow and failed page downloads.
+- **The changes of 2026-12-12 in Docker.** The Docker table above is older. The images, `docker-compose.yml` (start
+  order, health checks, container network) and the 14 newest browser tests have not been run in Docker with the current
+  code; only the YAML syntax, variable names and `nginx.conf` were checked. GitHub Actions does the rest on the next push.
 - **Safari, tablets and real phones.** The browser tests cover desktop Chrome, desktop Firefox and an emulated
   phone (Chrome with a Pixel 7 screen and touch); Safari (WebKit) and physical devices were not tested.
   Phone screenshots show the first screen of each page; the lower parts of long pages are covered by the
@@ -81,9 +104,8 @@ See [docs/SECURITY.md](docs/SECURITY.md#known-limitations) for impact and fixes.
 
 ## Possible next steps
 
-1. Re-run `npm run e2e` against the Docker stack after the code-splitting change (see "Not verified").
-2. Extend the browser tests: webhooks page, GitHub demo mode, environments with secret variables.
-   Each browser run signs in three times; the per-IP login limit is 10 a minute, so three browsers use
-   9 of them. Tests that sign in more often need a separate test user or a higher limit for the test stack.
-3. Outbound webhooks (reuse signing and retry logic).
-4. Redis-backed rate limiting for multi-instance deployments.
+1. Outbound webhooks (reuse signing and retry logic).
+2. Redis-backed rate limiting for multi-instance deployments.
+
+When adding browser tests, extend the existing signed-in journey in `frontend/e2e/devflow.spec.ts`. Each browser
+uses three of the ten sign-ins allowed per minute and IP address, so three browsers already use nine.
